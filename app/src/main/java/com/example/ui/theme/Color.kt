@@ -1,0 +1,60 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Theme 1: Saffron / Gold Traditional Light
+val SaffronPrimary = Color(0xFFA93208)
+val SaffronOnPrimary = Color(0xFFFFFFFF)
+val SaffronPrimaryContainer = Color(0xFFFFE2CF)
+val SaffronOnPrimaryContainer = Color(0xFF471200)
+val SaffronSecondary = Color(0xFFB57F10)
+val SaffronOnSecondary = Color(0xFFFFFFFF)
+val SaffronSecondaryContainer = Color(0xFFFDF0C8)
+val SaffronOnSecondaryContainer = Color(0xFF3E2900)
+val SaffronTertiary = Color(0xFF6B2118)
+val SaffronBackground = Color(0xFFFFF8EE)
+val SaffronSurface = Color(0xFFFFFCF6)
+val SaffronSurfaceVariant = Color(0xFFF5E9D6)
+val SaffronOnSurface = Color(0xFF2B1810)
+val SaffronOnSurfaceVariant = Color(0xFF6B5344)
+val SaffronOutline = Color(0xFFE3CDB0)
+
+// Theme 2: Clean Modern Light
+val ModernPrimary = Color(0xFFD05514)
+val ModernOnPrimary = Color(0xFFFFFFFF)
+val ModernPrimaryContainer = Color(0xFFFFE8DA)
+val ModernOnPrimaryContainer = Color(0xFF3D1602)
+val ModernSecondary = Color(0xFF2D4B7A)
+val ModernOnSecondary = Color(0xFFFFFFFF)
+val ModernSecondaryContainer = Color(0xFFDDE8FA)
+val ModernOnSecondaryContainer = Color(0xFF0E2240)
+val ModernBackground = Color(0xFFF7F8FB)
+val ModernSurface = Color(0xFFFFFFFF)
+val ModernSurfaceVariant = Color(0xFFEEF1F6)
+val ModernOnSurface = Color(0xFF101828)
+val ModernOnSurfaceVariant = Color(0xFF475467)
+val ModernOutline = Color(0xFFD8DEE8)
+
+// Theme 3: Midnight Dark
+val MidnightPrimary = Color(0xFFF0B44C)
+val MidnightOnPrimary = Color(0xFF2A1800)
+val MidnightPrimaryContainer = Color(0xFF473108)
+val MidnightOnPrimaryContainer = Color(0xFFFFE1A6)
+val MidnightSecondary = Color(0xFFE8793A)
+val MidnightOnSecondary = Color(0xFF2E1000)
+val MidnightSecondaryContainer = Color(0xFF4A210D)
+val MidnightOnSecondaryContainer = Color(0xFFFFDBC9)
+val MidnightBackground = Color(0xFF0C101B)
+val MidnightSurface = Color(0xFF141B2B)
+val MidnightSurfaceVariant = Color(0xFF1E273B)
+val MidnightOnSurface = Color(0xFFF3ECE0)
+val MidnightOnSurfaceVariant = Color(0xFFACA9A1)
+val MidnightOutline = Color(0xFF2F3A52)
+
+// Semantic Vedic Accents
+val AuspiciousGreen = Color(0xFF1C7C47)
+val AuspiciousGreenSoft = Color(0xFFDCF5E7)
+val WarningAmber = Color(0xFFB4690E)
+val ChallengingCrimson = Color(0xFFB42318)
+val ChallengingCrimsonSoft = Color(0xFFFDE2DF)
+val TempleGold = Color(0xFFD49A22)

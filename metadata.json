@@ -1,0 +1,6 @@
+{
+  "name": "DS Kundli Pro",
+  "description": "Vedic Astrology & Kundli companion with real-time Lahiri ephemeris charts, D1/D9 Navamsha, Vimshottari Dasha, Daily Panchang, Ashtakoot Kundli Milan, 10 Indian languages, offline PDF reports, and Supabase licensing. Powered by DS WebCraft.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
