@@ -10,7 +10,10 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.Gender
+import com.example.data.model.RelationshipTag
 import com.example.data.model.SavedProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,13 +28,19 @@ data class SavedProfileEntity(
     val day: Int,
     val hour: Int,
     val minute: Int,
+    val stateName: String = "Uttar Pradesh",
     val placeName: String,
     val latitude: Double,
     val longitude: Double,
     val timezoneOffset: Double,
     val ayanamshaId: String,
     val createdAt: Long,
-    val syncedToCloud: Boolean = false
+    val syncedToCloud: Boolean = false,
+    val relationshipTag: String = "self",
+    val notes: String = "",
+    val feeStatus: String = "Pending",
+    val feeAmount: String = "",
+    val followUpDate: String = ""
 ) {
     fun toDomain() = SavedProfile(
         id = id,
@@ -42,13 +51,19 @@ data class SavedProfileEntity(
         day = day,
         hour = hour,
         minute = minute,
+        stateName = stateName,
         placeName = placeName,
         latitude = latitude,
         longitude = longitude,
         timezoneOffset = timezoneOffset,
         ayanamshaId = ayanamshaId,
         createdAt = createdAt,
-        syncedToCloud = syncedToCloud
+        syncedToCloud = syncedToCloud,
+        relationshipTag = RelationshipTag.entries.firstOrNull { it.id == relationshipTag } ?: RelationshipTag.SELF,
+        notes = notes,
+        feeStatus = feeStatus,
+        feeAmount = feeAmount,
+        followUpDate = followUpDate
     )
 
     companion object {
@@ -61,13 +76,19 @@ data class SavedProfileEntity(
             day = p.day,
             hour = p.hour,
             minute = p.minute,
+            stateName = p.stateName,
             placeName = p.placeName,
             latitude = p.latitude,
             longitude = p.longitude,
             timezoneOffset = p.timezoneOffset,
             ayanamshaId = p.ayanamshaId,
             createdAt = p.createdAt,
-            syncedToCloud = p.syncedToCloud
+            syncedToCloud = p.syncedToCloud,
+            relationshipTag = p.relationshipTag.id,
+            notes = p.notes,
+            feeStatus = p.feeStatus,
+            feeAmount = p.feeAmount,
+            followUpDate = p.followUpDate
         )
     }
 }
@@ -80,19 +101,49 @@ interface SavedProfileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProfile(profile: SavedProfileEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(profiles: List<SavedProfileEntity>)
+
     @Query("DELETE FROM saved_profiles WHERE id = :id")
     suspend fun deleteById(id: String)
 
     @Query("UPDATE saved_profiles SET syncedToCloud = :synced WHERE id = :id")
     suspend fun markSynced(id: String, synced: Boolean)
+
+    @Query("UPDATE saved_profiles SET notes = :notes WHERE id = :id")
+    suspend fun updateNotes(id: String, notes: String)
+
+    @Query("UPDATE saved_profiles SET notes = :notes, feeStatus = :feeStatus, feeAmount = :feeAmount, followUpDate = :followUpDate WHERE id = :id")
+    suspend fun updateClientLog(id: String, notes: String, feeStatus: String, feeAmount: String, followUpDate: String)
 }
 
-@Database(entities = [SavedProfileEntity::class], version = 1, exportSchema = false)
+@Database(entities = [SavedProfileEntity::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun savedProfileDao(): SavedProfileDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_profiles ADD COLUMN stateName TEXT NOT NULL DEFAULT 'Uttar Pradesh'")
+                db.execSQL("ALTER TABLE saved_profiles ADD COLUMN relationshipTag TEXT NOT NULL DEFAULT 'self'")
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_profiles ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_profiles ADD COLUMN feeStatus TEXT NOT NULL DEFAULT 'Pending'")
+                db.execSQL("ALTER TABLE saved_profiles ADD COLUMN feeAmount TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE saved_profiles ADD COLUMN followUpDate TEXT NOT NULL DEFAULT ''")
+            }
+        }
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -100,7 +151,10 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "ds_kundli_pro.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
@@ -113,11 +167,23 @@ class ProfileRepository(private val dao: SavedProfileDao) {
         dao.insertProfile(SavedProfileEntity.fromDomain(profile))
     }
 
+    suspend fun saveAll(list: List<SavedProfile>) {
+        dao.insertAll(list.map { SavedProfileEntity.fromDomain(it) })
+    }
+
     suspend fun delete(id: String) {
         dao.deleteById(id)
     }
 
     suspend fun markSynced(id: String, synced: Boolean) {
         dao.markSynced(id, synced)
+    }
+
+    suspend fun updateNotes(id: String, notes: String) {
+        dao.updateNotes(id, notes)
+    }
+
+    suspend fun updateClientLog(id: String, notes: String, feeStatus: String, feeAmount: String, followUpDate: String) {
+        dao.updateClientLog(id, notes, feeStatus, feeAmount, followUpDate)
     }
 }

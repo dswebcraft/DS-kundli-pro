@@ -117,6 +117,7 @@ private val AppShapes = Shapes(
 @Composable
 fun DSKundliTheme(
     themeMode: AppThemeMode = AppThemeMode.SAFFRON_LIGHT,
+    largeFontMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (themeMode) {
@@ -181,10 +182,28 @@ fun DSKundliTheme(
         }
     }
 
+    val scaledTypography = if (largeFontMode) {
+        val f = 1.15f
+        Typography.copy(
+            displayLarge = Typography.displayLarge.copy(fontSize = Typography.displayLarge.fontSize * f, lineHeight = Typography.displayLarge.lineHeight * f),
+            headlineLarge = Typography.headlineLarge.copy(fontSize = Typography.headlineLarge.fontSize * f, lineHeight = Typography.headlineLarge.lineHeight * f),
+            headlineMedium = Typography.headlineMedium.copy(fontSize = Typography.headlineMedium.fontSize * f, lineHeight = Typography.headlineMedium.lineHeight * f),
+            titleLarge = Typography.titleLarge.copy(fontSize = Typography.titleLarge.fontSize * f, lineHeight = Typography.titleLarge.lineHeight * f),
+            titleMedium = Typography.titleMedium.copy(fontSize = Typography.titleMedium.fontSize * f, lineHeight = Typography.titleMedium.lineHeight * f),
+            titleSmall = Typography.titleSmall.copy(fontSize = Typography.titleSmall.fontSize * f, lineHeight = Typography.titleSmall.lineHeight * f),
+            bodyLarge = Typography.bodyLarge.copy(fontSize = Typography.bodyLarge.fontSize * f, lineHeight = Typography.bodyLarge.lineHeight * f),
+            bodyMedium = Typography.bodyMedium.copy(fontSize = Typography.bodyMedium.fontSize * f, lineHeight = Typography.bodyMedium.lineHeight * f),
+            bodySmall = Typography.bodySmall.copy(fontSize = Typography.bodySmall.fontSize * f, lineHeight = Typography.bodySmall.lineHeight * f),
+            labelLarge = Typography.labelLarge.copy(fontSize = Typography.labelLarge.fontSize * f, lineHeight = Typography.labelLarge.lineHeight * f),
+            labelMedium = Typography.labelMedium.copy(fontSize = Typography.labelMedium.fontSize * f, lineHeight = Typography.labelMedium.lineHeight * f),
+            labelSmall = Typography.labelSmall.copy(fontSize = Typography.labelSmall.fontSize * f, lineHeight = Typography.labelSmall.lineHeight * f)
+        )
+    } else Typography
+
     CompositionLocalProvider(LocalDSColors provides extended) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = scaledTypography,
             shapes = AppShapes,
             content = content
         )

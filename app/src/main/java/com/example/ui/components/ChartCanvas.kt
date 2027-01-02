@@ -164,6 +164,98 @@ fun KundliChartView(
                         }
                     }
                 }
+            } else if (chartStyle == ChartStyle.EAST) {
+                // East Indian (Bengali / Odia) 3x3 grid with corner diagonals
+                val x1 = w / 3f
+                val x2 = (w * 2f) / 3f
+                val y1 = h / 3f
+                val y2 = (h * 2f) / 3f
+                drawRect(color = borderColor, topLeft = Offset.Zero, size = Size(w, h), style = Stroke(strokeW))
+                drawLine(borderColor, Offset(x1, 0f), Offset(x1, h), strokeW * 0.9f)
+                drawLine(borderColor, Offset(x2, 0f), Offset(x2, h), strokeW * 0.9f)
+                drawLine(borderColor, Offset(0f, y1), Offset(w, y1), strokeW * 0.9f)
+                drawLine(borderColor, Offset(0f, y2), Offset(w, y2), strokeW * 0.9f)
+                // Corner diagonals
+                drawLine(borderColor, Offset(0f, 0f), Offset(x1, y1), strokeW * 0.85f)
+                drawLine(borderColor, Offset(w, 0f), Offset(x2, y1), strokeW * 0.85f)
+                drawLine(borderColor, Offset(0f, h), Offset(x1, y2), strokeW * 0.85f)
+                drawLine(borderColor, Offset(w, h), Offset(x2, y2), strokeW * 0.85f)
+
+                val centers = listOf(
+                    0.50f to 0.17f, // 0 Aries top-mid
+                    0.22f to 0.08f, // 1 Taurus
+                    0.09f to 0.23f, // 2 Gemini
+                    0.17f to 0.50f, // 3 Cancer
+                    0.09f to 0.77f, // 4 Leo
+                    0.22f to 0.92f, // 5 Virgo
+                    0.50f to 0.83f, // 6 Libra
+                    0.78f to 0.92f, // 7 Scorpio
+                    0.91f to 0.77f, // 8 Sagittarius
+                    0.83f to 0.50f, // 9 Capricorn
+                    0.91f to 0.23f, // 10 Aquarius
+                    0.78f to 0.08f  // 11 Pisces
+                )
+                drawIntoCanvas { canvas ->
+                    val rPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = houseNumColor.toArgb()
+                        textSize = w * 0.032f
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    }
+                    val pPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = planetTextColor.toArgb()
+                        textSize = w * 0.034f
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    }
+                    val retPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = retroColor.toArgb()
+                        textSize = w * 0.033f
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    }
+                    val lagPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = primaryColor.toArgb()
+                        textSize = w * 0.033f
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    }
+                    for (rashiIdx in 0..11) {
+                        val (fx, fy) = centers[rashiIdx]
+                        val cx = w * fx
+                        val cy = h * fy
+                        canvas.nativeCanvas.drawText("${rashiIdx + 1}", cx, cy - w * 0.032f, rPaint)
+                        val items = mutableListOf<Pair<String, Paint>>()
+                        if (rashiIdx == lagnaRashiIndex) items.add(LocalizationManager.lagnaShort(lang) to lagPaint)
+                        planetItems.filter { it.first == rashiIdx }.forEach {
+                            items.add(it.second to if (it.third) retPaint else pPaint)
+                        }
+                        val rows = items.chunked(2).take(2)
+                        val lh = w * 0.042f
+                        rows.forEachIndexed { rowIdx, pairList ->
+                            val yLine = cy + rowIdx * lh
+                            if (pairList.size == 1) {
+                                canvas.nativeCanvas.drawText(pairList[0].first, cx, yLine, pairList[0].second)
+                            } else {
+                                canvas.nativeCanvas.drawText(pairList[0].first, cx - w * 0.042f, yLine, pairList[0].second)
+                                canvas.nativeCanvas.drawText(pairList[1].first, cx + w * 0.042f, yLine, pairList[1].second)
+                            }
+                        }
+                    }
+                    val titleP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = primaryColor.toArgb()
+                        textSize = w * 0.050f
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    }
+                    val subP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = houseNumColor.toArgb()
+                        textSize = w * 0.032f
+                        textAlign = Paint.Align.CENTER
+                    }
+                    canvas.nativeCanvas.drawText(centerTitle, w / 2f, h / 2f - 4f, titleP)
+                    canvas.nativeCanvas.drawText("East Indian", w / 2f, h / 2f + w * 0.05f, subP)
+                }
             } else {
                 // South Indian Square Chart (Fixed rashis: Pisces top-left, Aries next, clockwise)
                 val cw = w / 4f

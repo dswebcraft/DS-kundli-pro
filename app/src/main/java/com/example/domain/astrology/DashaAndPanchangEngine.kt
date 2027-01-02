@@ -4,6 +4,7 @@ import com.example.data.model.AntardashaPeriod
 import com.example.data.model.AyanamshaType
 import com.example.data.model.ChoghadiyaSlot
 import com.example.data.model.CityLocation
+import com.example.data.model.HoraSlot
 import com.example.data.model.MahadashaPeriod
 import com.example.data.model.PanchangResult
 import com.example.data.model.PlanetId
@@ -162,13 +163,17 @@ object DashaAndPanchangEngine {
         val dayStartType = DAY_CHOGH_START[vaarIndex]
         val daySeqIdx = DAY_CHOGH_SEQ.indexOf(dayStartType).coerceAtLeast(0)
         val daySlots = (0 until 8).map { i ->
+            val sH = sunriseH + i * slotLen
+            val eH = sunriseH + (i + 1) * slotLen
             val typeIdx = DAY_CHOGH_SEQ[(daySeqIdx + i) % 7]
             ChoghadiyaSlot(
                 typeIndex = typeIdx,
-                startTime = fmtHour(sunriseH + i * slotLen),
-                endTime = fmtHour(sunriseH + (i + 1) * slotLen),
+                startTime = fmtHour(sH),
+                endTime = fmtHour(eH),
                 isDay = true,
-                isGood = typeIdx in GOOD_CHOGHADIYA
+                isGood = typeIdx in GOOD_CHOGHADIYA,
+                startHourDecimal = sH,
+                endHourDecimal = eH
             )
         }
 
@@ -177,14 +182,60 @@ object DashaAndPanchangEngine {
         val nightStartType = NIGHT_CHOGH_START[vaarIndex]
         val nightSeqIdx = NIGHT_CHOGH_SEQ.indexOf(nightStartType).coerceAtLeast(0)
         val nightSlots = (0 until 8).map { i ->
+            val sH = (sunsetH + i * nSlotLen) % 24.0
+            val eH = (sunsetH + (i + 1) * nSlotLen) % 24.0
             val typeIdx = NIGHT_CHOGH_SEQ[(nightSeqIdx + i) % 7]
             ChoghadiyaSlot(
                 typeIndex = typeIdx,
-                startTime = fmtHour((sunsetH + i * nSlotLen) % 24.0),
-                endTime = fmtHour((sunsetH + (i + 1) * nSlotLen) % 24.0),
+                startTime = fmtHour(sH),
+                endTime = fmtHour(eH),
                 isDay = false,
-                isGood = typeIdx in GOOD_CHOGHADIYA
+                isGood = typeIdx in GOOD_CHOGHADIYA,
+                startHourDecimal = sH,
+                endHourDecimal = eH
             )
+        }
+
+        val nowLocalHour = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0
+        val isNowRahu = nowLocalHour in rahuStart..(rahuStart + slotLen)
+        val liveSlot = if (nowLocalHour in sunriseH..sunsetH) {
+            daySlots.firstOrNull { nowLocalHour in it.startHourDecimal..it.endHourDecimal } ?: daySlots.first()
+        } else {
+            nightSlots.firstOrNull {
+                if (it.startHourDecimal <= it.endHourDecimal) nowLocalHour in it.startHourDecimal..it.endHourDecimal
+                else nowLocalHour >= it.startHourDecimal || nowLocalHour <= it.endHourDecimal
+            } ?: nightSlots.first()
+        }
+
+        // Live 24 Planetary Hora Slots (Chaldean descending speed order from Sunrise lord)
+        val chaldean = listOf(
+            PlanetId.SATURN, PlanetId.JUPITER, PlanetId.MARS,
+            PlanetId.SUN, PlanetId.VENUS, PlanetId.MERCURY, PlanetId.MOON
+        )
+        val vaarLord = listOf(
+            PlanetId.SUN, PlanetId.MOON, PlanetId.MARS, PlanetId.MERCURY,
+            PlanetId.JUPITER, PlanetId.VENUS, PlanetId.SATURN
+        )[vaarIndex]
+        val horaStartIdx = chaldean.indexOf(vaarLord).coerceAtLeast(0)
+        val dayHoraLen = dayDuration / 12.0
+        val nightHoraLen = nightDuration / 12.0
+        val horas = (0 until 24).map { i ->
+            val p = chaldean[(horaStartIdx + i) % 7]
+            val isDayH = i < 12
+            val sH = if (isDayH) sunriseH + i * dayHoraLen else (sunsetH + (i - 12) * nightHoraLen) % 24.0
+            val eH = if (isDayH) sunriseH + (i + 1) * dayHoraLen else (sunsetH + (i - 11) * nightHoraLen) % 24.0
+            val active = if (sH <= eH) nowLocalHour in sH..eH else (nowLocalHour >= sH || nowLocalHour <= eH)
+            val hint = when (p) {
+                PlanetId.SUN -> "Govt work, authority meetings, leadership decisions"
+                PlanetId.MOON -> "Travel, family talks, creative work, shopping"
+                PlanetId.MARS -> "Property, sports, bold tasks, technical work"
+                PlanetId.MERCURY -> "Study, business deals, writing, banking, IT"
+                PlanetId.JUPITER -> "Finance, pooja, interviews, education, advice"
+                PlanetId.VENUS -> "Arts, luxury purchases, romance, celebrations"
+                PlanetId.SATURN -> "Discipline, deep research, organizing, repairs"
+                else -> "General balanced activities"
+            }
+            HoraSlot(p, fmtHour(sH), fmtHour(eH), sH, eH, active, isDayH, hint)
         }
 
         val dateLabel = "%02d/%02d/%04d".format(day, month, year)
@@ -206,7 +257,10 @@ object DashaAndPanchangEngine {
             yamaganda = "${fmtHour(yamaStart)} – ${fmtHour(yamaStart + slotLen)}",
             abhijitMuhurat = abhijit,
             choghadiyaDay = daySlots,
-            choghadiyaNight = nightSlots
+            choghadiyaNight = nightSlots,
+            liveChoghadiya = liveSlot,
+            isNowRahuKaal = isNowRahu,
+            horas = horas
         )
     }
 

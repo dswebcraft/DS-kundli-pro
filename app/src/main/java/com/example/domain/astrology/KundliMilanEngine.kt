@@ -4,6 +4,7 @@ import com.example.data.model.AyanamshaType
 import com.example.data.model.BirthDetails
 import com.example.data.model.KootaScore
 import com.example.data.model.MangalDoshaInfo
+import com.example.data.model.MilanCompatibilityBars
 import com.example.data.model.MilanResult
 import com.example.data.model.PlanetId
 import kotlin.math.abs
@@ -194,7 +195,44 @@ object KundliMilanEngine {
         val girlMars = girlK.planets.first { it.planet == PlanetId.MARS }
         val boyManglik = boyMars.houseFromLagna in mangalHouses || boyMars.houseFromMoon in mangalHouses
         val girlManglik = girlMars.houseFromLagna in mangalHouses || girlMars.houseFromMoon in mangalHouses
-        val cancelled = (boyManglik && girlManglik) || (!boyManglik && !girlManglik)
+        val boyJup = boyK.planets.first { it.planet == PlanetId.JUPITER }
+        val girlJup = girlK.planets.first { it.planet == PlanetId.JUPITER }
+        val boyJupKendra = boyJup.houseFromLagna in setOf(1, 4, 7, 10)
+        val girlJupKendra = girlJup.houseFromLagna in setOf(1, 4, 7, 10)
+        val boyOwnExalt = boyMars.rashiIndex in setOf(0, 7, 9)
+        val girlOwnExalt = girlMars.rashiIndex in setOf(0, 7, 9)
+        val cancelledByFactor = (boyManglik && girlManglik) ||
+            (!boyManglik && !girlManglik) ||
+            (boyManglik && (boyOwnExalt || boyJupKendra)) ||
+            (girlManglik && (girlOwnExalt || girlJupKendra))
+
+        val mangalReason = when {
+            !boyManglik && !girlManglik -> "Neither partner has Mangal Dosha — naturally balanced Mars energy."
+            boyManglik && girlManglik -> "Both partners are Manglik, which traditionally cancels Mangal Dosha mutually."
+            boyManglik && boyOwnExalt -> "Boy's Mars sits in its own/exalted sign, which cancels the dosha (Mangal Bhang)."
+            girlManglik && girlOwnExalt -> "Girl's Mars sits in its own/exalted sign, which cancels the dosha (Mangal Bhang)."
+            boyManglik && boyJupKendra -> "Boy's Jupiter sits in a Kendra (pillar) house, softening Mars energy significantly."
+            girlManglik && girlJupKendra -> "Girl's Jupiter sits in a Kendra (pillar) house, softening Mars energy significantly."
+            else -> "Only one partner is Manglik — consult a qualified pundit for Kumbh Vivah / Hanuman puja remedies."
+        }
+
+        // 4 Compatibility Bars (0..100%)
+        val emotionalPct = (((maitriScore / 5.0) * 0.45 + (ganaScore / 6.0) * 0.35 + (taraScore / 3.0) * 0.20) * 100).toInt().coerceIn(32, 98)
+        val familyPct = (((bhakootScore / 7.0) * 0.40 + (nadiScore / 8.0) * 0.40 + (varnaScore / 1.0) * 0.20) * 100).toInt().coerceIn(30, 98)
+        val financesPct = (((vashyaScore / 2.0) * 0.35 + (bhakootScore / 7.0) * 0.35 + (if (boyJupKendra || girlJupKendra) 1.0 else 0.55) * 0.30) * 100).toInt().coerceIn(35, 96)
+        val careerPct = (((yoniScore / 4.0) * 0.35 + (maitriScore / 5.0) * 0.35 + (taraScore / 3.0) * 0.30) * 100).toInt().coerceIn(38, 97)
+
+        val nadiBhakootRemedy = buildString {
+            if (nadiScore == 0.0) {
+                append("Nadi Dosha (0/8): Same Nadi (${NADI_NAMES[bNa]}) can affect health rhythm or energy balance. Simple remedy: Perform Mahamrityunjaya Jaap or Nadi Dosha Shanti, donate grains/gold with family blessings, and consult a learned pundit before finalizing. ")
+            }
+            if (bhakootScore == 0.0) {
+                append("Bhakoot Dosha (0/7): Rashi spacing can bring occasional mood differences. Simple remedy: Practice patient dialogue, respect each other's family routines, and offer prayers to Lord Vishnu/Shiva together. ")
+            }
+            if (nadiScore > 0.0 && bhakootScore > 0.0) {
+                append("No Nadi or Bhakoot Dosha found — strong natural harmony for health, family warmth, and long-term prosperity.")
+            }
+        }.trim()
 
         val verdict = when {
             total >= 28.0 -> "excellent"
@@ -217,9 +255,17 @@ object KundliMilanEngine {
                 girlHouse = girlMars.houseFromLagna,
                 boyMoonHouse = boyMars.houseFromMoon,
                 girlMoonHouse = girlMars.houseFromMoon,
-                isCancelled = cancelled
+                isCancelled = cancelledByFactor
             ),
-            verdictKey = verdict
+            verdictKey = verdict,
+            compatibilityBars = MilanCompatibilityBars(
+                emotionalPercent = emotionalPct,
+                familyPercent = familyPct,
+                financesPercent = financesPct,
+                careerPercent = careerPct
+            ),
+            mangalCancellationReason = mangalReason,
+            nadiBhakootRemedy = nadiBhakootRemedy
         )
     }
 }

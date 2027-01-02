@@ -6,17 +6,17 @@ enum class AppThemeMode(val id: String) {
     MIDNIGHT_DARK("dark")
 }
 
-enum class AppLanguage(val code: String, val nativeName: String, val englishName: String) {
-    EN("en", "English", "English"),
-    HI("hi", "हिन्दी", "Hindi"),
-    MR("mr", "मराठी", "Marathi"),
-    GU("gu", "ગુજરાતી", "Gujarati"),
-    BN("bn", "বাংলা", "Bengali"),
-    TA("ta", "தமிழ்", "Tamil"),
-    TE("te", "తెలుగు", "Telugu"),
-    KN("kn", "ಕನ್ನಡ", "Kannada"),
-    ML("ml", "മലയാളം", "Malayalam"),
-    PA("pa", "ਪੰਜਾਬੀ", "Punjabi")
+enum class AppLanguage(val code: String, val nativeName: String, val englishName: String, val localeTag: String) {
+    EN("en", "English", "English", "en-IN"),
+    HI("hi", "हिन्दी", "Hindi", "hi-IN"),
+    MR("mr", "मराठी", "Marathi", "mr-IN"),
+    GU("gu", "ગુજરાતી", "Gujarati", "gu-IN"),
+    BN("bn", "বাংলা", "Bengali", "bn-IN"),
+    TA("ta", "தமிழ்", "Tamil", "ta-IN"),
+    TE("te", "తెలుగు", "Telugu", "te-IN"),
+    KN("kn", "ಕನ್ನಡ", "Kannada", "kn-IN"),
+    ML("ml", "മലയാളം", "Malayalam", "ml-IN"),
+    PA("pa", "ਪੰਜਾਬੀ", "Punjabi", "pa-IN")
 }
 
 enum class AyanamshaType(val id: String, val label: String) {
@@ -25,11 +25,29 @@ enum class AyanamshaType(val id: String, val label: String) {
     KP("kp", "KP (Krishnamurti)")
 }
 
-enum class ChartStyle { NORTH, SOUTH }
+enum class ChartStyle { NORTH, SOUTH, EAST }
 
-enum class ChartDivision { D1_LAGNA, MOON, D9_NAVAMSHA }
+enum class PdfReportMode { COMPACT_3_PAGE, FULL_BOOK }
+
+enum class ChartDivision {
+    D1_LAGNA,
+    MOON,
+    D9_NAVAMSHA,
+    BHAV_CHALIT,
+    D7_SAPTAMSHA,
+    D10_DASHAMSHA,
+    D12_DWADASHAMSHA
+}
 
 enum class Gender(val id: String) { MALE("male"), FEMALE("female"), OTHER("other") }
+
+enum class RelationshipTag(val id: String, val label: String) {
+    SELF("self", "Self"),
+    SPOUSE("spouse", "Spouse"),
+    CHILD("child", "Child"),
+    PARENT("parent", "Parent"),
+    CLIENT("client", "Client")
+}
 
 enum class PlanetId(val index: Int, val symbol: String) {
     SUN(0, "Su"),
@@ -60,13 +78,52 @@ data class BirthDetails(
     val day: Int = 15,
     val hour: Int = 10,
     val minute: Int = 30,
-    val placeName: String = "New Delhi, Delhi",
-    val latitude: Double = 28.6139,
-    val longitude: Double = 77.2090,
+    val stateName: String = "Uttar Pradesh",
+    val placeName: String = "Lucknow, Uttar Pradesh",
+    val latitude: Double = 26.8467,
+    val longitude: Double = 80.9462,
     val timezoneOffset: Double = 5.5
 ) {
     fun dateString(): String = "%04d-%02d-%02d".format(year, month, day)
     fun timeString(): String = "%02d:%02d".format(hour, minute)
+    val districtOnly: String get() = placeName.substringBefore(",").trim()
+
+    fun encodeQrPayload(): String =
+        "DSK1|${name.replace("|", " ")}|${dateString()}|${timeString()}|${stateName.replace("|", " ")}|${districtOnly.replace("|", " ")}|${"%.4f".format(latitude)}|${"%.4f".format(longitude)}|${timezoneOffset}|${gender.id.first().uppercaseChar()}"
+
+    companion object {
+        fun decodeQrPayload(raw: String): BirthDetails? = runCatching {
+            val s = raw.trim()
+            if (!s.startsWith("DSK1|")) return@runCatching null
+            val p = s.split("|")
+            if (p.size < 10) return@runCatching null
+            val dateParts = p[2].split("-")
+            val timeParts = p[3].split(":")
+            if (dateParts.size != 3 || timeParts.size != 2) return@runCatching null
+            val gender = when (p[9].uppercase()) {
+                "F" -> Gender.FEMALE
+                "O" -> Gender.OTHER
+                else -> Gender.MALE
+            }
+            val lat = p[6].toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(-66.0, 66.0) ?: 28.6139
+            val lon = p[7].toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(-180.0, 180.0) ?: 77.2090
+            val tz = p[8].toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(-12.0, 14.0) ?: 5.5
+            BirthDetails(
+                name = p[1].trim().ifBlank { "Profile" },
+                gender = gender,
+                year = (dateParts[0].toIntOrNull() ?: 1995).coerceIn(1900, 2100),
+                month = (dateParts[1].toIntOrNull() ?: 1).coerceIn(1, 12),
+                day = (dateParts[2].toIntOrNull() ?: 1).coerceIn(1, 31),
+                hour = (timeParts[0].toIntOrNull() ?: 12).coerceIn(0, 23),
+                minute = (timeParts[1].toIntOrNull() ?: 0).coerceIn(0, 59),
+                stateName = p[4].trim(),
+                placeName = if (p[4].isNotBlank()) "${p[5].trim()}, ${p[4].trim()}" else p[5].trim(),
+                latitude = lat,
+                longitude = lon,
+                timezoneOffset = tz
+            )
+        }.getOrNull()
+    }
 }
 
 data class PlanetPosition(
@@ -80,7 +137,14 @@ data class PlanetPosition(
     val isRetrograde: Boolean,
     val houseFromLagna: Int,       // 1..12
     val houseFromMoon: Int,        // 1..12
-    val navamshaRashiIndex: Int    // 0..11
+    val navamshaRashiIndex: Int,   // 0..11
+    val isCombust: Boolean = false,
+    val signLord: PlanetId = PlanetId.MARS,
+    val starLord: PlanetId = PlanetId.KETU,
+    val subLord: PlanetId = PlanetId.KETU,
+    val d7RashiIndex: Int = rashiIndex,
+    val d10RashiIndex: Int = rashiIndex,
+    val d12RashiIndex: Int = rashiIndex
 )
 
 data class KundliResult(
@@ -99,7 +163,11 @@ data class KundliResult(
     val moonPada: Int,
     val planets: List<PlanetPosition>,
     val mahadashas: List<MahadashaPeriod>,
-    val transits: List<TransitItem>
+    val transits: List<TransitItem>,
+    val isPrashna: Boolean = false,
+    val lagnaD7RashiIndex: Int = lagnaRashiIndex,
+    val lagnaD10RashiIndex: Int = lagnaRashiIndex,
+    val lagnaD12RashiIndex: Int = lagnaRashiIndex
 )
 
 data class AntardashaPeriod(
@@ -131,19 +199,32 @@ data class ChoghadiyaSlot(
     val startTime: String,
     val endTime: String,
     val isDay: Boolean,
-    val isGood: Boolean
+    val isGood: Boolean,
+    val startHourDecimal: Double = 0.0,
+    val endHourDecimal: Double = 0.0
+)
+
+data class HoraSlot(
+    val planet: PlanetId,
+    val startTime: String,
+    val endTime: String,
+    val startHourDecimal: Double,
+    val endHourDecimal: Double,
+    val isActive: Boolean,
+    val isDay: Boolean,
+    val activityHint: String
 )
 
 data class PanchangResult(
     val dateLabel: String,
     val cityName: String,
-    val vaarIndex: Int,        // 0=Sunday .. 6=Saturday
-    val tithiNumber: Int,      // 1..30 (1..15 Shukla, 16..30 Krishna)
-    val tithiNameIndex: Int,   // 0..14
+    val vaarIndex: Int,
+    val tithiNumber: Int,
+    val tithiNameIndex: Int,
     val isShuklaPaksha: Boolean,
-    val nakshatraIndex: Int,   // 0..26
-    val yogaIndex: Int,        // 0..26
-    val karanaIndex: Int,      // 0..10
+    val nakshatraIndex: Int,
+    val yogaIndex: Int,
+    val karanaIndex: Int,
     val moonRashiIndex: Int,
     val sunRashiIndex: Int,
     val sunriseTime: String,
@@ -152,12 +233,15 @@ data class PanchangResult(
     val yamaganda: String,
     val abhijitMuhurat: String,
     val choghadiyaDay: List<ChoghadiyaSlot>,
-    val choghadiyaNight: List<ChoghadiyaSlot>
+    val choghadiyaNight: List<ChoghadiyaSlot>,
+    val liveChoghadiya: ChoghadiyaSlot? = null,
+    val isNowRahuKaal: Boolean = false,
+    val horas: List<HoraSlot> = emptyList()
 )
 
 data class RashifalEntry(
     val rashiIndex: Int,
-    val luckScore: Int,     // 60..98
+    val luckScore: Int,
     val luckyNumber: Int,
     val luckyColorKey: String,
     val moodKey: String,
@@ -165,7 +249,7 @@ data class RashifalEntry(
 )
 
 data class KootaScore(
-    val key: String,        // varna, vashya, tara, yoni, maitri, gana, bhakoot, nadi
+    val key: String,
     val obtained: Double,
     val maxScore: Double,
     val boyAttr: String,
@@ -183,6 +267,13 @@ data class MangalDoshaInfo(
     val isCancelled: Boolean
 )
 
+data class MilanCompatibilityBars(
+    val emotionalPercent: Int,
+    val familyPercent: Int,
+    val financesPercent: Int,
+    val careerPercent: Int
+)
+
 data class MilanResult(
     val boyDetails: BirthDetails,
     val girlDetails: BirthDetails,
@@ -192,7 +283,130 @@ data class MilanResult(
     val maxScore: Double = 36.0,
     val kootas: List<KootaScore>,
     val mangalDosha: MangalDoshaInfo,
-    val verdictKey: String
+    val verdictKey: String,
+    val compatibilityBars: MilanCompatibilityBars = MilanCompatibilityBars(70, 72, 68, 74),
+    val mangalCancellationReason: String = "",
+    val nadiBhakootRemedy: String = ""
+)
+
+// --- Super-App & Deep Faladesh Models ---
+
+data class ShadbalaEntry(
+    val planet: PlanetId,
+    val score: Int,          // 0..100
+    val status: String,      // Strong / Average / Weak
+    val dignityLabel: String // Exalted / Own Sign / Friend / Neutral / Debilitated
+)
+
+data class YogaDoshaItem(
+    val title: String,
+    val isDosha: Boolean,
+    val isPresent: Boolean,
+    val severityLabel: String,
+    val description: String
+)
+
+data class ProbabilityMeter(
+    val title: String,
+    val percent: Int,
+    val reason: String
+)
+
+data class DashaLifePhase(
+    val periodTitle: String,
+    val dateRange: String,
+    val isCurrent: Boolean,
+    val careerText: String,
+    val moneyText: String,
+    val marriageText: String,
+    val healthText: String,
+    val antardashaSummary: String = "",
+    val whatToDo: String = "",
+    val whatToAvoid: String = ""
+)
+
+data class HouseReading(
+    val houseNumber: Int,
+    val title: String,
+    val rashiIndex: Int,
+    val lord: PlanetId,
+    val occupants: List<PlanetId>,
+    val reading: String
+)
+
+data class PlanetReading(
+    val planet: PlanetId,
+    val house: Int,
+    val rashiIndex: Int,
+    val dignity: String,
+    val score: Int,
+    val isRetrograde: Boolean,
+    val isCombust: Boolean,
+    val controlsAndStrength: String,
+    val positiveEffect: String,
+    val challengeAndRemedy: String
+)
+
+data class LalKitabRemedy(
+    val planet: PlanetId,
+    val house: Int,
+    val remedy: String
+)
+
+data class LuckyGuide(
+    val luckyColor: String,
+    val luckyNumber: Int,
+    val luckyDay: String,
+    val gemstone: String,
+    val gemstoneNote: String,
+    val rudraksha: String,
+    val mantra: String,
+    val weakestPlanet: PlanetId
+)
+
+data class GocharImpactItem(
+    val planet: PlanetId,
+    val transitRashiIndex: Int,
+    val houseFromMoon: Int,
+    val badge: String, // Good / Average / Caution
+    val takeaway: String
+)
+
+data class SadeSatiTimelineItem(
+    val periodLabel: String,
+    val phaseName: String,
+    val status: String, // Past / Current / Upcoming
+    val explanation: String
+)
+
+data class LifeSummaryReport(
+    val strengthsText: String,
+    val growthDriversText: String,
+    val challengesText: String,
+    val sadeSatiStatus: String,
+    val isSadeSatiActive: Boolean,
+    val varshaphal2027: String,
+    val meters: List<ProbabilityMeter>,
+    val dashaPhases: List<DashaLifePhase>,
+    val yogasAndDoshas: List<YogaDoshaItem>,
+    val shadbala: List<ShadbalaEntry>,
+    val lalKitabUpay: List<LalKitabRemedy>,
+    val luckyGuide: LuckyGuide,
+    val prashnaGuidance: String = "",
+    val houseReadings: List<HouseReading> = emptyList(),
+    val planetReadings: List<PlanetReading> = emptyList(),
+    val savScores: List<Int> = List(12) { 28 },
+    val mangalDoshaStatus: String = "None",
+    val mangalDoshaReason: String = "",
+    val sadeSatiTimeline: List<SadeSatiTimelineItem> = emptyList(),
+    val gocharImpacts: List<GocharImpactItem> = emptyList()
+)
+
+data class PanditBranding(
+    val enabled: Boolean = false,
+    val shopName: String = "",
+    val phoneNumber: String = "",
+    val city: String = ""
 )
 
 data class SavedProfile(
@@ -204,13 +418,19 @@ data class SavedProfile(
     val day: Int,
     val hour: Int,
     val minute: Int,
+    val stateName: String = "Uttar Pradesh",
     val placeName: String,
     val latitude: Double,
     val longitude: Double,
     val timezoneOffset: Double,
     val ayanamshaId: String,
     val createdAt: Long,
-    val syncedToCloud: Boolean = false
+    val syncedToCloud: Boolean = false,
+    val relationshipTag: RelationshipTag = RelationshipTag.SELF,
+    val notes: String = "",
+    val feeStatus: String = "Pending",
+    val feeAmount: String = "",
+    val followUpDate: String = ""
 ) {
     fun toBirthDetails() = BirthDetails(
         name = name,
@@ -220,6 +440,7 @@ data class SavedProfile(
         day = day,
         hour = hour,
         minute = minute,
+        stateName = stateName,
         placeName = placeName,
         latitude = latitude,
         longitude = longitude,
@@ -275,4 +496,69 @@ data class AdminLicenseRecord(
     val approvedByAdmin: Boolean,
     val licenseKey: String,
     val expiresAt: String
+)
+
+data class MuhuratDateItem(
+    val category: String,
+    val dateStr: String,
+    val tithiHint: String,
+    val auspiciousWindow: String,
+    val nakshatra: String
+)
+
+data class FestivalItem(
+    val title: String,
+    val dateStr: String,
+    val category: String, // Festival / Ekadashi / Pradosh / Chaturthi / Purnima / Amavasya / Grahan
+    val note: String
+)
+
+data class GrahanItem(
+    val title: String,
+    val dateStr: String,
+    val type: String,     // Solar / Lunar
+    val sutakTime: String,
+    val peakTime: String,
+    val guidance: String
+)
+
+data class DreamEntry(
+    val keyword: String,
+    val hindiTerm: String,
+    val isAuspicious: Boolean,
+    val meaning: String
+)
+
+data class BabyNameEntry(
+    val name: String,
+    val meaning: String,
+    val gender: String // Boy / Girl
+)
+
+data class BhaktiTextItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val deity: String,
+    val lyrics: String
+)
+
+data class SamagriChecklist(
+    val id: String,
+    val festivalTitle: String,
+    val items: List<String>
+)
+
+data class VratKathaItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val storyText: String
+)
+
+data class GlossaryItem(
+    val term: String,
+    val hindiTerm: String,
+    val explanationEn: String,
+    val explanationHi: String
 )

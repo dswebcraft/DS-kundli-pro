@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.i18n.LocalizationManager
+import com.example.ui.components.PdfReadyDialog
 import com.example.ui.screens.HomePanchangScreen
 import com.example.ui.screens.KundliScreen
 import com.example.ui.screens.MilanScreen
@@ -134,7 +135,13 @@ fun DSKundliApp(viewModel: MainViewModel) {
                             onThemeCycle = viewModel::setTheme,
                             onCityChange = viewModel::setPanchangCity,
                             onSelectRashi = viewModel::selectRashifal,
+                            onToggleDailyRemedy = viewModel::toggleDailyRemedy,
+                            onTapMala = viewModel::tapMalaBead,
                             onOpenKundli = { viewModel.selectTab(1) },
+                            onOpenPrashna = {
+                                viewModel.selectTab(1)
+                                viewModel.generatePrashnaKundli()
+                            },
                             modifier = contentMod
                         )
                         1 -> KundliScreen(
@@ -142,11 +149,16 @@ fun DSKundliApp(viewModel: MainViewModel) {
                             onInputChange = viewModel::updateKundliInput,
                             onAyanamshaChange = viewModel::setAyanamsha,
                             onGenerate = viewModel::generateKundli,
+                            onPrashna = viewModel::generatePrashnaKundli,
+                            onLoadSample = viewModel::loadSampleKundli,
                             onSaveProfile = viewModel::saveCurrentProfile,
                             onExportPdf = viewModel::exportKundliPdf,
+                            onBilingualPdfChange = viewModel::setBilingualPdf,
                             onChartStyleChange = viewModel::setChartStyle,
                             onChartDivisionChange = viewModel::setChartDivision,
                             onSubTabChange = viewModel::setKundliSubTab,
+                            onTapMala = viewModel::tapMalaBead,
+                            onResetMala = viewModel::resetMala,
                             onStartTrial = viewModel::startFreeTrial,
                             onOpenProTab = { viewModel.selectTab(4) },
                             modifier = contentMod
@@ -156,6 +168,7 @@ fun DSKundliApp(viewModel: MainViewModel) {
                             onBoyChange = viewModel::updateBoyInput,
                             onGirlChange = viewModel::updateGirlInput,
                             onCalculate = viewModel::calculateMilan,
+                            onImportQr = viewModel::importQrToMilan,
                             onExportPdf = viewModel::exportMilanPdf,
                             onStartTrial = viewModel::startFreeTrial,
                             onOpenProTab = { viewModel.selectTab(4) },
@@ -165,8 +178,12 @@ fun DSKundliApp(viewModel: MainViewModel) {
                             state = state,
                             profiles = savedProfiles,
                             onLoadProfile = viewModel::loadSavedProfile,
+                            onUseInMilan = viewModel::useProfileInMilan,
                             onDeleteProfile = viewModel::deleteSavedProfile,
+                            onUpdateClientLog = viewModel::updateClientLog,
                             onSyncProfile = viewModel::syncProfileToCloud,
+                            onBuildBackupJson = viewModel::buildBackupJson,
+                            onRestoreBackupJson = viewModel::restoreFromBackupJson,
                             onOpenKundli = { viewModel.selectTab(1) },
                             modifier = contentMod
                         )
@@ -175,6 +192,15 @@ fun DSKundliApp(viewModel: MainViewModel) {
                             onLanguageChange = viewModel::setLanguage,
                             onThemeChange = viewModel::setTheme,
                             onAyanamshaChange = viewModel::setAyanamsha,
+                            onSavePanditBranding = viewModel::savePanditBranding,
+                            onDailyReminderChange = viewModel::setDailyReminder,
+                            onQuietHoursChange = viewModel::setQuietHours,
+                            onLargeFontModeChange = viewModel::setLargeFontMode,
+                            onRefreshWidget = viewModel::refreshHomeWidget,
+                            onBilingualPdfChange = viewModel::setBilingualPdf,
+                            onSetAppLockPin = viewModel::setAppLockPin,
+                            onDisableAppLock = viewModel::disableAppLock,
+                            onBiometricLockChange = viewModel::setBiometricLock,
                             onStartTrial = viewModel::startFreeTrial,
                             onRestorePurchase = viewModel::restorePurchase,
                             onAdminFetch = viewModel::fetchAdminLicenses,
@@ -183,6 +209,15 @@ fun DSKundliApp(viewModel: MainViewModel) {
                     }
                 }
             }
+        }
+
+        state.lastGeneratedPdf?.let { pdfFile ->
+            PdfReadyDialog(
+                file = pdfFile,
+                subject = state.lastPdfSubject.ifBlank { "DS Kundli Pro Report" },
+                lang = lang,
+                onDismiss = viewModel::clearLastPdf
+            )
         }
     }
 }

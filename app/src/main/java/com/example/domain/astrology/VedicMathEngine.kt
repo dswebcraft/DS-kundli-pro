@@ -292,6 +292,84 @@ object VedicMathEngine {
         return (floor(norm360(siderealLon) * 9.0 / 30.0).toInt()) % 12
     }
 
+    // D7 Saptamsha: Odd sign starts from same sign; Even sign starts from 7th sign
+    fun saptamshaRashiOf(siderealLon: Double): Int {
+        val rashi = rashiIndexOf(siderealLon)
+        val part = floor(degreeInRashiOf(siderealLon) * 7.0 / 30.0).toInt().coerceIn(0, 6)
+        val start = if (rashi % 2 == 0) rashi else (rashi + 6) % 12
+        return (start + part) % 12
+    }
+
+    // D10 Dashamsha: Odd sign starts from same sign; Even sign starts from 9th sign
+    fun dashamshaRashiOf(siderealLon: Double): Int {
+        val rashi = rashiIndexOf(siderealLon)
+        val part = floor(degreeInRashiOf(siderealLon) * 10.0 / 30.0).toInt().coerceIn(0, 9)
+        val start = if (rashi % 2 == 0) rashi else (rashi + 8) % 12
+        return (start + part) % 12
+    }
+
+    // D12 Dwadashamsha: Always starts from same sign
+    fun dwadashamshaRashiOf(siderealLon: Double): Int {
+        val rashi = rashiIndexOf(siderealLon)
+        val part = floor(degreeInRashiOf(siderealLon) * 12.0 / 30.0).toInt().coerceIn(0, 11)
+        return (rashi + part) % 12
+    }
+
+    private val SIGN_LORDS = arrayOf(
+        PlanetId.MARS, PlanetId.VENUS, PlanetId.MERCURY, PlanetId.MOON,
+        PlanetId.SUN, PlanetId.MERCURY, PlanetId.VENUS, PlanetId.MARS,
+        PlanetId.JUPITER, PlanetId.SATURN, PlanetId.SATURN, PlanetId.JUPITER
+    )
+
+    private val VIM_LORDS = arrayOf(
+        PlanetId.KETU, PlanetId.VENUS, PlanetId.SUN, PlanetId.MOON,
+        PlanetId.MARS, PlanetId.RAHU, PlanetId.JUPITER, PlanetId.SATURN, PlanetId.MERCURY
+    )
+
+    private val VIM_YEARS = doubleArrayOf(7.0, 20.0, 6.0, 10.0, 7.0, 18.0, 16.0, 19.0, 17.0)
+
+    fun signLordOf(rashiIndex: Int): PlanetId = SIGN_LORDS[((rashiIndex % 12) + 12) % 12]
+
+    fun kpLordsOf(siderealLon: Double): Triple<PlanetId, PlanetId, PlanetId> {
+        val norm = norm360(siderealLon)
+        val signLord = signLordOf(rashiIndexOf(norm))
+        val nakSpan = 360.0 / 27.0
+        val nakIdx = nakshatraIndexOf(norm)
+        val starIdx = nakIdx % 9
+        val starLord = VIM_LORDS[starIdx]
+        val posInNak = norm % nakSpan
+        var cursor = 0.0
+        var subLord = starLord
+        for (i in 0 until 9) {
+            val lIdx = (starIdx + i) % 9
+            val subSpan = nakSpan * (VIM_YEARS[lIdx] / 120.0)
+            if (posInNak <= cursor + subSpan + 1e-9) {
+                subLord = VIM_LORDS[lIdx]
+                break
+            }
+            cursor += subSpan
+        }
+        return Triple(signLord, starLord, subLord)
+    }
+
+    private fun angularDistance(lonA: Double, lonB: Double): Double {
+        val d = abs(norm360(lonA) - norm360(lonB))
+        return if (d > 180.0) 360.0 - d else d
+    }
+
+    private fun isCombustWithSun(planet: PlanetId, planetLon: Double, sunLon: Double, isRetro: Boolean): Boolean {
+        val orb = when (planet) {
+            PlanetId.MOON -> 12.0
+            PlanetId.MARS -> 17.0
+            PlanetId.MERCURY -> if (isRetro) 12.0 else 14.0
+            PlanetId.JUPITER -> 11.0
+            PlanetId.VENUS -> if (isRetro) 8.0 else 10.0
+            PlanetId.SATURN -> 15.0
+            else -> return false
+        }
+        return angularDistance(planetLon, sunLon) <= orb
+    }
+
     fun formatDegreeDms(deg: Double): String {
         val d = floor(deg).toInt()
         val mTotal = (deg - d) * 60.0
@@ -310,6 +388,7 @@ object VedicMathEngine {
         val lagnaSid = norm360(lagnaTrop - ayan)
         val lagnaRashi = rashiIndexOf(lagnaSid)
 
+        val sunSid = norm360(getTropicalLongitude(PlanetId.SUN, jd) - ayan)
         val moonTrop = getTropicalLongitude(PlanetId.MOON, jd)
         val moonSid = norm360(moonTrop - ayan)
         val moonRashi = rashiIndexOf(moonSid)
@@ -320,6 +399,8 @@ object VedicMathEngine {
             val trop = getTropicalLongitude(p, jd)
             val sid = norm360(trop - ayan)
             val rashi = rashiIndexOf(sid)
+            val retro = isRetrograde(p, jd)
+            val (sLord, stLord, subLord) = kpLordsOf(sid)
             PlanetPosition(
                 planet = p,
                 tropicalLongitude = trop,
@@ -328,10 +409,17 @@ object VedicMathEngine {
                 degreeInRashi = degreeInRashiOf(sid),
                 nakshatraIndex = nakshatraIndexOf(sid),
                 pada = padaOf(sid),
-                isRetrograde = isRetrograde(p, jd),
+                isRetrograde = retro,
                 houseFromLagna = ((rashi - lagnaRashi + 12) % 12) + 1,
                 houseFromMoon = ((rashi - moonRashi + 12) % 12) + 1,
-                navamshaRashiIndex = navamshaRashiOf(sid)
+                navamshaRashiIndex = navamshaRashiOf(sid),
+                isCombust = isCombustWithSun(p, sid, sunSid, retro),
+                signLord = sLord,
+                starLord = stLord,
+                subLord = subLord,
+                d7RashiIndex = saptamshaRashiOf(sid),
+                d10RashiIndex = dashamshaRashiOf(sid),
+                d12RashiIndex = dwadashamshaRashiOf(sid)
             )
         }
 
@@ -365,7 +453,10 @@ object VedicMathEngine {
             moonPada = moonPada,
             planets = positions,
             mahadashas = mahadashas,
-            transits = transits
+            transits = transits,
+            lagnaD7RashiIndex = saptamshaRashiOf(lagnaSid),
+            lagnaD10RashiIndex = dashamshaRashiOf(lagnaSid),
+            lagnaD12RashiIndex = dwadashamshaRashiOf(lagnaSid)
         )
     }
 

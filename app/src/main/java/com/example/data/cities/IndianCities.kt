@@ -3,106 +3,35 @@ package com.example.data.cities
 import com.example.data.model.CityLocation
 
 object IndianCities {
-    val all: List<CityLocation> = listOf(
-        CityLocation("New Delhi", "Delhi", "India", 28.6139, 77.2090, 5.5),
-        CityLocation("Mumbai", "Maharashtra", "India", 19.0760, 72.8777, 5.5),
-        CityLocation("Bengaluru", "Karnataka", "India", 12.9716, 77.5946, 5.5),
-        CityLocation("Kolkata", "West Bengal", "India", 22.5726, 88.3639, 5.5),
-        CityLocation("Chennai", "Tamil Nadu", "India", 13.0827, 80.2707, 5.5),
-        CityLocation("Hyderabad", "Telangana", "India", 17.3850, 78.4867, 5.5),
-        CityLocation("Pune", "Maharashtra", "India", 18.5204, 73.8567, 5.5),
-        CityLocation("Ahmedabad", "Gujarat", "India", 23.0225, 72.5714, 5.5),
-        CityLocation("Jaipur", "Rajasthan", "India", 26.9124, 75.7873, 5.5),
-        CityLocation("Lucknow", "Uttar Pradesh", "India", 26.8467, 80.9462, 5.5),
-        CityLocation("Varanasi", "Uttar Pradesh", "India", 25.3176, 82.9739, 5.5),
-        CityLocation("Prayagraj", "Uttar Pradesh", "India", 25.4358, 81.8463, 5.5),
-        CityLocation("Kanpur", "Uttar Pradesh", "India", 26.4499, 80.3319, 5.5),
-        CityLocation("Agra", "Uttar Pradesh", "India", 27.1767, 78.0081, 5.5),
-        CityLocation("Ayodhya", "Uttar Pradesh", "India", 26.7922, 82.1998, 5.5),
-        CityLocation("Mathura", "Uttar Pradesh", "India", 27.4924, 77.6737, 5.5),
-        CityLocation("Noida", "Uttar Pradesh", "India", 28.5355, 77.3910, 5.5),
-        CityLocation("Ghaziabad", "Uttar Pradesh", "India", 28.6692, 77.4538, 5.5),
-        CityLocation("Gorakhpur", "Uttar Pradesh", "India", 26.7606, 83.3732, 5.5),
-        CityLocation("Meerut", "Uttar Pradesh", "India", 28.9845, 77.7064, 5.5),
-        CityLocation("Bareilly", "Uttar Pradesh", "India", 28.3670, 79.4304, 5.5),
-        CityLocation("Haridwar", "Uttarakhand", "India", 29.9457, 78.1642, 5.5),
-        CityLocation("Rishikesh", "Uttarakhand", "India", 30.0869, 78.2676, 5.5),
-        CityLocation("Dehradun", "Uttarakhand", "India", 30.3165, 78.0322, 5.5),
-        CityLocation("Patna", "Bihar", "India", 25.5941, 85.1376, 5.5),
-        CityLocation("Gaya", "Bihar", "India", 24.7914, 85.0002, 5.5),
-        CityLocation("Ranchi", "Jharkhand", "India", 23.3441, 85.3096, 5.5),
-        CityLocation("Bhopal", "Madhya Pradesh", "India", 23.2599, 77.4126, 5.5),
-        CityLocation("Indore", "Madhya Pradesh", "India", 22.7196, 75.8577, 5.5),
-        CityLocation("Ujjain", "Madhya Pradesh", "India", 23.1765, 75.7885, 5.5),
-        CityLocation("Gwalior", "Madhya Pradesh", "India", 26.2183, 78.1828, 5.5),
-        CityLocation("Jabalpur", "Madhya Pradesh", "India", 23.1815, 79.9864, 5.5),
-        CityLocation("Raipur", "Chhattisgarh", "India", 21.2514, 81.6296, 5.5),
-        CityLocation("Surat", "Gujarat", "India", 21.1702, 72.8311, 5.5),
-        CityLocation("Vadodara", "Gujarat", "India", 22.3072, 73.1812, 5.5),
-        CityLocation("Rajkot", "Gujarat", "India", 22.3039, 70.8022, 5.5),
-        CityLocation("Dwarka", "Gujarat", "India", 22.2442, 68.9685, 5.5),
-        CityLocation("Nagpur", "Maharashtra", "India", 21.1458, 79.0882, 5.5),
-        CityLocation("Nashik", "Maharashtra", "India", 19.9975, 73.7898, 5.5),
-        CityLocation("Aurangabad", "Maharashtra", "India", 19.8762, 75.3433, 5.5),
-        CityLocation("Kolhapur", "Maharashtra", "India", 16.7050, 74.2433, 5.5),
-        CityLocation("Shirdi", "Maharashtra", "India", 19.7645, 74.4762, 5.5),
-        CityLocation("Thane", "Maharashtra", "India", 19.2183, 72.9781, 5.5),
-        CityLocation("Panaji", "Goa", "India", 15.4909, 73.8278, 5.5),
-        CityLocation("Amritsar", "Punjab", "India", 31.6340, 74.8723, 5.5),
-        CityLocation("Chandigarh", "Chandigarh", "India", 30.7333, 76.7794, 5.5),
-        CityLocation("Ludhiana", "Punjab", "India", 30.9010, 75.8573, 5.5),
-        CityLocation("Jalandhar", "Punjab", "India", 31.3260, 75.5762, 5.5),
-        CityLocation("Patiala", "Punjab", "India", 30.3398, 76.3869, 5.5),
-        CityLocation("Gurugram", "Haryana", "India", 28.4595, 77.0266, 5.5),
-        CityLocation("Faridabad", "Haryana", "India", 28.4089, 77.3178, 5.5),
-        CityLocation("Kurukshetra", "Haryana", "India", 29.9695, 76.8783, 5.5),
-        CityLocation("Shimla", "Himachal Pradesh", "India", 31.1048, 77.1734, 5.5),
-        CityLocation("Jammu", "Jammu & Kashmir", "India", 32.7266, 74.8570, 5.5),
-        CityLocation("Srinagar", "Jammu & Kashmir", "India", 34.0837, 74.7973, 5.5),
-        CityLocation("Jodhpur", "Rajasthan", "India", 26.2389, 73.0243, 5.5),
-        CityLocation("Udaipur", "Rajasthan", "India", 24.5854, 73.7125, 5.5),
-        CityLocation("Ajmer", "Rajasthan", "India", 26.4499, 74.6399, 5.5),
-        CityLocation("Kota", "Rajasthan", "India", 25.2138, 75.8648, 5.5),
-        CityLocation("Bikaner", "Rajasthan", "India", 28.0229, 73.3119, 5.5),
-        CityLocation("Bhubaneswar", "Odisha", "India", 20.2961, 85.8245, 5.5),
-        CityLocation("Puri", "Odisha", "India", 19.8135, 85.8312, 5.5),
-        CityLocation("Guwahati", "Assam", "India", 26.1445, 91.7362, 5.5),
-        CityLocation("Siliguri", "West Bengal", "India", 26.7271, 88.3953, 5.5),
-        CityLocation("Durgapur", "West Bengal", "India", 23.5204, 87.3119, 5.5),
-        CityLocation("Kochi", "Kerala", "India", 9.9312, 76.2673, 5.5),
-        CityLocation("Thiruvananthapuram", "Kerala", "India", 8.5241, 76.9366, 5.5),
-        CityLocation("Kozhikode", "Kerala", "India", 11.2588, 75.7804, 5.5),
-        CityLocation("Thrissur", "Kerala", "India", 10.5276, 76.2144, 5.5),
-        CityLocation("Coimbatore", "Tamil Nadu", "India", 11.0168, 76.9558, 5.5),
-        CityLocation("Madurai", "Tamil Nadu", "India", 9.9252, 78.1198, 5.5),
-        CityLocation("Tiruchirappalli", "Tamil Nadu", "India", 10.7905, 78.7047, 5.5),
-        CityLocation("Kanchipuram", "Tamil Nadu", "India", 12.8342, 79.7036, 5.5),
-        CityLocation("Rameswaram", "Tamil Nadu", "India", 9.2876, 79.3129, 5.5),
-        CityLocation("Visakhapatnam", "Andhra Pradesh", "India", 17.6868, 83.2185, 5.5),
-        CityLocation("Vijayawada", "Andhra Pradesh", "India", 16.5062, 80.6480, 5.5),
-        CityLocation("Tirupati", "Andhra Pradesh", "India", 13.6288, 79.4192, 5.5),
-        CityLocation("Warangal", "Telangana", "India", 17.9689, 79.5941, 5.5),
-        CityLocation("Mysuru", "Karnataka", "India", 12.2958, 76.6394, 5.5),
-        CityLocation("Mangaluru", "Karnataka", "India", 12.9141, 74.8560, 5.5),
-        CityLocation("Hubballi", "Karnataka", "India", 15.3647, 75.1240, 5.5),
-        CityLocation("Udupi", "Karnataka", "India", 13.3409, 74.7421, 5.5),
-        CityLocation("Kathmandu", "Bagmati", "Nepal", 27.7172, 85.3240, 5.75),
-        CityLocation("Colombo", "Western", "Sri Lanka", 6.9271, 79.8612, 5.5),
-        CityLocation("Dubai", "Dubai", "UAE", 25.2048, 55.2708, 4.0),
-        CityLocation("Singapore", "Singapore", "Singapore", 1.3521, 103.8198, 8.0),
-        CityLocation("London", "England", "UK", 51.5072, -0.1276, 0.0),
-        CityLocation("New York", "NY", "USA", 40.7128, -74.0060, -5.0),
-        CityLocation("Toronto", "Ontario", "Canada", 43.6532, -79.3832, -5.0),
-        CityLocation("Sydney", "NSW", "Australia", -33.8688, 151.2093, 10.0)
-    )
+
+    val stateDistrictMap: Map<String, List<CityLocation>> by lazy {
+        buildMap {
+            put("Uttar Pradesh", StateDistrictsData.uttarPradesh75)
+            putAll(StateDistrictsData.otherStatesAndUts)
+        }.toSortedMap()
+    }
+
+    val allStates: List<String> by lazy { stateDistrictMap.keys.toList() }
+
+    val all: List<CityLocation> by lazy {
+        stateDistrictMap.values.flatten()
+    }
+
+    fun districtsForState(state: String): List<CityLocation> =
+        stateDistrictMap[state] ?: all
+
+    fun districtsForStateSearch(state: String, query: String): List<CityLocation> {
+        val list = districtsForState(state)
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return list
+        return list.filter { it.name.lowercase().contains(q) }
+    }
 
     fun search(query: String): List<CityLocation> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return all
         return all.filter {
-            it.name.lowercase().contains(q) ||
-                it.state.lowercase().contains(q) ||
-                it.country.lowercase().contains(q)
+            it.name.lowercase().contains(q) || it.state.lowercase().contains(q)
         }
     }
 }
